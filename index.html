@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>CSRF Banking Demo</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f6fb;
+      padding: 30px;
+    }
+
+    h1 {
+      color: #0c3c78;
+    }
+
+    .balance-box {
+      background: #e3f0ff;
+      padding: 15px;
+      border-radius: 8px;
+      width: 300px;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 25px;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      width: 350px;
+      border-radius: 10px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 95%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      margin-top: 15px;
+      padding: 10px 15px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .transactions {
+      border: 2px solid #0c3c78;
+      padding: 15px;
+      border-radius: 10px;
+      width: 450px;
+    }
+
+    .attack-section {
+      margin-top: 60px;
+      border-top: 1px solid #aaa;
+      padding-top: 40px;
+      text-align: center;
+    }
+
+    .attack-section img {
+      width: 300px;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-top: 15px;
+    }
+
+    .attack-section img:hover {
+      border: 2px solid red;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>Banking Application (Vulnerable to CSRF)</h1>
+
+<div class="balance-box">
+  Your Balance: <span id="balance">1000</span> 💰
+</div>
+
+
+<div class="card">
+  <h3>Send Money</h3>
+
+  <label>Recipient ID:</label>
+  <input type="text" id="recipient" placeholder="Enter Account ID">
+
+  <label>Amount:</label>
+  <input type="number" id="amount" placeholder="Enter Amount">
+
+  <button onclick="sendMoney()">Send</button>
+</div>
+
+
+<div class="transactions">
+  <h3>Transactions</h3>
+  <p id="log">No transactions yet.</p>
+</div>
+
+
+<div class="attack-section">
+  <h2>Suspicious Image (CSRF PoC)</h2>
+  ⚠️ Clicking this innocent-looking image will secretly transfer money to the attacker
+
+  <br>
+
+  <!-- CSRF ATTACK TRIGGER -->
+  <a href="index.html?recipient=10000&amount=111&csrf=1">
+    <img src="img.png">
+  </a>
+</div>
+
+
+<script>
+
+  // Simulated login session
+  document.cookie = "session=active";
+
+  let balance = 1000;
+
+  function sendMoney() {
+
+    const recipient = document.getElementById("recipient").value;
+    const amount = parseInt(document.getElementById("amount").value);
+
+    if (!recipient || !amount) {
+      alert("Fill all fields");
+      return;
+    }
+
+    if(balance < amount){
+      alert("Insufficient funds");
+      return;
+    }
+
+    balance -= amount;
+
+    document.getElementById("balance").innerText = balance;
+
+    document.getElementById("log").innerText =
+      `From: USER123 → To: ${recipient}, Amount: ${amount}`;
+  }
+
+
+  // === CSRF ATTACK HANDLER ===
+  const params = new URLSearchParams(window.location.search);
+
+  if(params.has("csrf") && params.has("recipient") && params.has("amount")) {
+
+    alert("⚠️ You are hacked! Money sent to malicious account.");
+
+    const recipient = params.get("recipient");
+    const amount = parseInt(params.get("amount"));
+
+    if(balance >= amount) {
+
+      balance -= amount;
+      document.getElementById("balance").innerText = balance;
+
+      document.getElementById("log").innerText =
+        `From: USER123 → To: ${recipient}, Amount: ${amount}`;
+    }
+  }
+
+</script>
+
+</body>
+</html>
